@@ -978,7 +978,10 @@ class SpotWrapper:
         if not self._valid:
             return False, "Wrapper is not valid"
 
-        if self.lease is not None:
+        # TRIAGE patch: only trust "already claimed" when THIS process keeps a lease alive. Every spot_ros2 driver
+        # has the same client name, so a stale lease left by a stopped driver used to be mistaken for ours and the
+        # new driver never took the lease ("No lease for resource body" on stand and every command).
+        if self.lease is not None and self._lease_keepalive is not None:
             for resource in self.lease:
                 if resource.resource == "all-leases" and SPOT_CLIENT_NAME in resource.lease_owner.client_name:
                     return True, "We already claimed the lease"
